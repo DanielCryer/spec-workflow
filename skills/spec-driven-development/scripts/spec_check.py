@@ -14,11 +14,13 @@ Checks:
 - ``paths``     every ``file.ext:NN`` reference points inside an existing file;
 - ``numbering`` decision and problem numbers are unique in the task folder, a
   stage journal always carries its stage code, every reference resolves to a
-  record, a retired line in ``## Снято`` or a transfer, the root summary lists
-  every root record, and — once stage codes are in use — a moved record is named
-  on both sides. Semantic links between rules and records are the reviewer's
-  job, not the gate's. The index may be a line per decision or a thematic digest
-  that names the numbers; ``--index`` sets how strict that check is;
+  record, a retired line in ``## Снято`` or a transfer, the summary lists every
+  record of its own journal — the root summary for root records, a stage summary
+  for that stage's coded records — and — once stage codes are in use — a moved
+  record is named on both sides. Semantic links between rules and records are
+  the reviewer's job, not the gate's. The index may be a line per decision or a
+  thematic digest that names the numbers; ``--index`` sets how strict that check
+  is;
 - ``shortcuts`` every ``shortcut:`` marker in a code comment states a limit and
   a return condition. Only comments count: a marker inside a string literal or
   a docstring is not a marker, and identifiers such as ``QShortcut::activated``
@@ -499,26 +501,29 @@ def section(text: str, heading: re.Pattern[str]) -> str | None:
     return rest[: following.start()] if following else rest
 
 
-def indexed_decisions(decisions: str, mode: str) -> tuple[set[int] | None, str | None]:
+def indexed_decisions(
+    decisions: str, mode: str, code: str = ""
+) -> tuple[set[int] | None, str | None]:
     """Numbers the summary points at, plus a note when there is no summary.
 
     ``mode`` is ``summary`` (numbers anywhere in the summary), ``strict`` (one
     ``- **D<n>**`` line per record) or ``off``. ``None`` means "do not check".
+    ``code`` scopes the answer to one journal: the root summary indexes root
+    records only, a stage summary indexes its own coded ones. A number of the
+    other scope is read against its own journal, not this one.
     """
     if mode == "off":
         return None, None
     if mode == "strict":
         tokens = (parse_token(match) for match in _DECISION_INDEX.findall(decisions))
-        return {token.number for token in tokens if token and not token.code}, None
+        return {token.number for token in tokens if token and token.code == code}, None
     summary = active_summary(decisions)
     if summary is None:
         return None, "no active decisions summary, the index is not checked"
-    # The root summary indexes root records only: a coded number here is a
-    # stage record and is checked against its own journal.
     return {
         token.number
         for token in tokens_in(summary)
-        if token.kind == "D" and not token.code
+        if token.kind == "D" and token.code == code
     }, None
 
 
@@ -535,7 +540,13 @@ def check_journal_numbering(
     journals: Sequence[Journal],
     index_mode: str = "summary",
 ) -> list[Finding]:
-    """Numbers are unique per task folder; a stage journal carries its stage code."""
+    """Numbers are unique per task folder; a stage journal carries its stage code.
+
+    Each decisions journal is also checked against its own active summary: the
+    root summary lists root records, a stage summary lists the coded records of
+    that stage. The summary is what makes a long journal readable on entry, so
+    a journal without one gets a warning even when every number is right.
+    """
     findings: list[Finding] = []
     seen: dict[str, str] = {}
     groups: dict[tuple[str, str], list[int]] = {}
@@ -605,36 +616,41 @@ def check_journal_numbering(
                 )
             )
 
-    root = next(
-        (journal for journal in journals if journal.kind == "D" and journal.code == ""),
-        None,
-    )
-    if root is None:
-        return findings
-    listed, note = indexed_decisions(root.text, index_mode)
-    declared_root = {
-        token.number for token, _ in record_spans(root.text, "D")
-    }
-    if note is not None and declared_root:
-        findings.append(Finding("warn", "numbering", root.path, note))
-    if listed is not None:
-        absorbed = absorbed_decisions(root.text)
-        for number in sorted(listed - declared_root):
+    # Every decisions journal answers for its own records: the root summary
+    # indexes bare numbers, a stage summary indexes the coded ones. A journal
+    # without a summary is a warning, not an error: the numbers are still
+    # checked for uniqueness and for references.
+    for journal in journals:
+        if journal.kind != "D" or journal.code == "#archive":
+            continue
+        declared = {
+            token.number
+            for token, _body in record_spans(journal.text, "D")
+            if token.code == journal.code
+        }
+        listed, note = indexed_decisions(journal.text, index_mode, journal.code)
+        if note is not None and declared:
+            findings.append(Finding("warn", "numbering", journal.path, note))
+        if listed is None:
+            continue
+        absorbed = absorbed_decisions(journal.text)
+        prefix = f"D{journal.code}{'.' if journal.code else ''}"
+        for number in sorted(listed - declared):
             findings.append(
                 Finding(
                     "error",
                     "numbering",
-                    root.path,
-                    f"index lists D{number}, which has no record",
+                    journal.path,
+                    f"index lists {prefix}{number}, which has no record",
                 )
             )
-        for number in sorted(declared_root - listed - absorbed):
+        for number in sorted(declared - listed - absorbed):
             findings.append(
                 Finding(
                     "error",
                     "numbering",
-                    root.path,
-                    f"D{number} is missing from the active index",
+                    journal.path,
+                    f"{prefix}{number} is missing from the active index",
                 )
             )
     return findings
@@ -1182,9 +1198,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         dest="index_mode",
         choices=("summary", "strict", "off"),
         default="summary",
-        help="how decisions.md must index its records: summary (any mention in the "
-        "active decisions section, default), strict (one '- **D<n>**' line per "
-        "record) or off (do not check)",
+        help="how each decisions.md must index its own records: summary (any "
+        "mention in the active decisions section, default), strict (one "
+        "'- **D<n>**' line per record) or off (do not check)",
     )
     args = parser.parse_args(argv)
 

@@ -511,6 +511,7 @@ def _stage_spec(
     *,
     code="tc",
     journal=None,
+    summary=None,
     problems=None,
     card=True,
     stage="10-ownership",
@@ -524,7 +525,10 @@ def _stage_spec(
     if card:
         (folder / "stage.md").write_text(f"# Этап\n\n**Код:** {code}\n", encoding="utf-8")
     if journal is not None:
-        (folder / "decisions.md").write_text(journal, encoding="utf-8")
+        text = journal
+        if summary is not None:
+            text = f"## Действующие решения\n\n{summary}\n\n{text}"
+        (folder / "decisions.md").write_text(text, encoding="utf-8")
     if problems is not None:
         (folder / "problems.md").write_text(problems, encoding="utf-8")
     if root_decisions is not None:
@@ -533,7 +537,11 @@ def _stage_spec(
 
 
 def test_stage_journal_numbers_carry_the_stage_code(tmp_path):
-    spec = _stage_spec(tmp_path, journal="## Dtc.1. Один писатель\n")
+    spec = _stage_spec(
+        tmp_path,
+        journal="## Dtc.1. Один писатель\n",
+        summary="- **Dtc.1** — один писатель",
+    )
 
     findings = spec_check.run_checks(spec_check.load_context(spec, tmp_path))
 
@@ -569,10 +577,89 @@ def test_stage_code_must_be_unique_and_lowercase(tmp_path):
     assert any("already used by another stage" in finding.message for finding in findings)
 
 
+def test_stage_journal_without_a_summary_is_a_warning(tmp_path):
+    spec = _stage_spec(tmp_path, journal="## Dtc.1. Один писатель\n")
+
+    findings = spec_check.run_checks(spec_check.load_context(spec, tmp_path))
+
+    assert [(finding.level, finding.message) for finding in findings] == [
+        ("warn", "no active decisions summary, the index is not checked")
+    ]
+
+
+def test_stage_summary_must_name_every_stage_record(tmp_path):
+    spec = _stage_spec(
+        tmp_path,
+        journal="## Dtc.1. Один писатель\n\n## Dtc.2. Второй\n",
+        summary="- **Dtc.1** — один писатель",
+    )
+
+    findings = spec_check.run_checks(spec_check.load_context(spec, tmp_path))
+
+    assert [finding.message for finding in findings] == [
+        "Dtc.2 is missing from the active index"
+    ]
+
+
+def test_stage_summary_listing_an_unknown_number_is_an_error(tmp_path):
+    spec = _stage_spec(
+        tmp_path,
+        journal="## Dtc.1. Один писатель\n",
+        summary="- **Dtc.1** — один писатель\n- **Dtc.9** — записи нет",
+    )
+
+    findings = spec_check.run_checks(spec_check.load_context(spec, tmp_path))
+
+    assert any(
+        finding.message == "index lists Dtc.9, which has no record"
+        for finding in findings
+    )
+
+
+def test_stage_summary_counts_only_its_own_code(tmp_path):
+    spec = _stage_spec(
+        tmp_path,
+        journal="## Dtc.1. Один писатель\n",
+        summary="- **D1** — корневая запись, не этап",
+        root_decisions=(
+            "## Действующие решения\n\n- **D1** — корневое\n\n## D1. Корневое\n"
+        ),
+    )
+
+    findings = spec_check.run_checks(spec_check.load_context(spec, tmp_path))
+
+    assert [finding.message for finding in findings] == [
+        "Dtc.1 is missing from the active index"
+    ]
+
+
+def test_stage_summary_may_be_a_thematic_digest(tmp_path):
+    spec = _stage_spec(
+        tmp_path,
+        journal="## Dtc.1. Один писатель\n\n## Dtc.2. Второй\n",
+        summary="- **Писатели** — один и второй (Dtc.1, Dtc.2)",
+    )
+
+    findings = spec_check.run_checks(spec_check.load_context(spec, tmp_path))
+
+    assert findings == []
+
+
+def test_index_off_skips_the_stage_summary(tmp_path):
+    spec = _stage_spec(tmp_path, journal="## Dtc.1. Один писатель\n")
+
+    findings = spec_check.run_checks(
+        spec_check.load_context(spec, tmp_path), index_mode="off"
+    )
+
+    assert findings == []
+
+
 def test_coded_reference_resolves_and_unknown_one_is_reported(tmp_path):
     spec = _stage_spec(
         tmp_path,
         journal="## Dtc.1. Один писатель\n",
+        summary="- **Dtc.1** — один писатель",
         root_decisions=(
             "## Действующие решения\n\n- **D1** — ссылка на Dtc.1\n- **D2** — ссылка на Dtc.9\n\n"
             "## D1. Ссылка на Dtc.1\n\n## D2. Ссылка на Dtc.9\n"
@@ -590,6 +677,7 @@ def test_moved_record_is_named_on_both_sides(tmp_path):
     spec = _stage_spec(
         tmp_path,
         journal="## Dtc.1. Один писатель\n\n- **Было:** D5\n",
+        summary="- **Dtc.1** — один писатель",
         root_decisions=(
             "## Действующие решения\n\n- **D1** — корневое\n\n"
             "## D1. Корневое\n\n"
@@ -632,6 +720,7 @@ def test_rule_sources_are_not_paired_with_a_decision(tmp_path):
     spec = _stage_spec(
         tmp_path,
         journal="## Dtc.1. Маски\n",
+        summary="- **Dtc.1** — маски",
         problems="## Ptc.1. Проблема\n",
     )
     rules = spec / "rules"
@@ -648,6 +737,7 @@ def test_rule_sources_are_not_paired_with_a_decision(tmp_path):
 def test_retired_line_keeps_a_merged_number_occupied(tmp_path):
     spec = _stage_spec(
         tmp_path,
+        summary="- **Dtc.1** — один писатель",
         journal=(
             "## Dtc.1. Один писатель\n\n"
             "## Снято\n\n"
@@ -663,6 +753,7 @@ def test_retired_line_keeps_a_merged_number_occupied(tmp_path):
 def test_retired_removal_needs_no_transfer_pair(tmp_path):
     spec = _stage_spec(
         tmp_path,
+        summary="- **Dtc.1** — один писатель",
         journal=(
             "## Dtc.1. Один писатель\n\n"
             "## Снято\n\n"
@@ -678,6 +769,7 @@ def test_retired_removal_needs_no_transfer_pair(tmp_path):
 def test_reference_to_a_retired_number_resolves(tmp_path):
     spec = _stage_spec(
         tmp_path,
+        summary="- **Dtc.1** — один писатель",
         journal=(
             "## Dtc.1. Один писатель\n\n"
             "## Снято\n\n"
@@ -694,6 +786,7 @@ def test_reference_to_a_retired_number_resolves(tmp_path):
 def test_record_promoted_to_the_root_is_named_on_both_sides(tmp_path):
     spec = _stage_spec(
         tmp_path,
+        summary="- **Dtc.1** — осталось на месте",
         journal=(
             "## Dtc.1. Осталось на месте\n\n"
             "## Перенесено\n\n"
