@@ -14,7 +14,6 @@ task: BILL-42
 ids: [BILL-42]
 kind: project
 status: in-progress
-mode: step
 repos: [billing]
 ref_roots: []
 aliases: []
