@@ -802,3 +802,33 @@ def test_record_promoted_to_the_root_is_named_on_both_sides(tmp_path):
     findings = spec_check.run_checks(spec_check.load_context(spec, tmp_path))
 
     assert findings == []
+
+
+def test_requirement_without_a_scenario_is_a_warning():
+    text = (
+        "## Требования\n\n"
+        "### Требование: Сумма\n\n"
+        "Поле суммы.\n\n"
+        "### Требование: Комиссия\n\n"
+        "#### Сценарий: Нулевая комиссия\n\n"
+        "- **Когда** комиссия 0\n- **То** сумма не проверяется\n"
+    )
+
+    findings = spec_check.check_spec_scenarios(text)
+
+    assert [finding.message for finding in findings] == [
+        "line 3: requirement «Сумма» has no scenario"
+    ]
+
+
+def test_scenario_counts_only_for_the_requirement_above_it():
+    text = (
+        "#### Сценарий: Сирота\n\n"
+        "## Требование: Одно\n\n"
+        "#### Сценарий: Первый\n\n"
+        "#### Сценарий: Второй\n\n"
+        "```\n## Требование: В коде\n```\n"
+    )
+
+    assert spec_check.parse_requirements(text) == [("Одно", 3, 2)]
+

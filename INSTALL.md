@@ -47,7 +47,7 @@ Windows (PowerShell): `git clone https://github.com/DanielCryer/spec-workflow.gi
 
 Если массив `skills` уже есть — дописать строку в него. `~/` раскрывается от домашнего каталога, поэтому запись одинакова на Windows и на Linux.
 
-Проверка: каталог `~/src/spec-workflow/skills` существует, в нём три подкаталога с `SKILL.md` (`spec-driven-development`, `controlled-work`, `spec-review`), конфиг остался валидным JSONC.
+Проверка: каталог `~/src/spec-workflow/skills` существует, в нём подкаталоги с `SKILL.md` (`spec-driven-development`, `spec-light`, `controlled-work`, `spec-review`), конфиг остался валидным JSONC.
 
 ## 3. Разделы
 

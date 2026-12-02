@@ -16,12 +16,23 @@ Checks:
 - ``numbering``  the same journal checks as the gate: unique numbers, declared
   references, and two-sided transfers;
 - ``todo``       ``todo.md`` stays under the cap;
+- ``works``      a stage lists work as ``- [ ]`` checkboxes, not prose;
+- ``scenarios``  every ``### Требование:`` in ``spec.md`` has a ``Сценарий``;
 - ``closure``    a ``done`` task has a filled ``Итог``;
 - ``plan``       ``plan.md`` keeps order and risks, not checkboxes.
+
+With ``--next <task>`` nothing is checked: the command prints where the work
+stands for one folder — current stage, first unchecked item, open problems and
+open questions — and exits, so a new session can start from it.
 
 With ``--base <ref>`` only the tasks touched by ``<ref>..HEAD`` are checked: a
 broken task that someone else pushed does not block your own push. Without it
 the whole repository is checked, which is what CI and manual runs want.
+
+The style checks — ``works`` (prose instead of checkboxes) and ``scenarios``
+(requirement without a scenario) — run only in ``--base`` mode, on the tasks you
+are about to push. Other people keep their own schemes, and a full-repository
+run does not judge their tasks by these rules.
 
 Errors fail the run; warnings are printed. Exit code: 0 clean, 1 errors,
 2 usage.
@@ -49,6 +60,14 @@ SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 STAGE_LINK = re.compile(r"(?:\]\(|`)(stages/[^)\s`]+)(?:\)|`)")
 CHECKBOX = re.compile(r"^\s*-\s*\[[ xX]\]", re.MULTILINE)
+WORK_HEADING = re.compile(r"^##\s+Работы\s*$", re.MULTILINE)
+WORK_PROSE = re.compile(r"^\s*-\s+(?!\[[ xX]\])\S", re.MULTILINE)
+STAGE_STATUS = re.compile(r"^\*\*Статус:\*\*\s*(\S+)", re.MULTILINE)
+PROBLEM_HEAD = re.compile(r"^## (P[^\s.]+)", re.MULTILINE)
+PROBLEM_STATUS = re.compile(r"^\*\*Статус:\*\*\s*(\S+)", re.MULTILINE)
+OPEN_QUESTIONS = re.compile(r"^##\s+Открытые вопросы\s*$", re.MULTILINE)
+PROBLEM_CLOSED = {"решено", "закрыто", "снято"}
+STAGE_CLOSED = {"done"}
 ROW = re.compile(r"^\|(.+)\|\s*$", re.MULTILINE)
 
 
@@ -104,7 +123,23 @@ def check_frontmatter(task: Path, front: dict[str, object]) -> list[Finding]:
     return findings
 
 
-def check_layout(task: Path, name: str, front: dict[str, object]) -> list[Finding]:
+def check_stage_works(text: str, where: str) -> list[Finding]:
+    """Progress lives in checkboxes; a prose list counts as zero work."""
+    if CHECKBOX.search(text) or WORK_PROSE.search(text) is None:
+        return []
+    return [
+        Finding(
+            "warn",
+            "works",
+            where,
+            "work items are prose: progress counts only `- [ ]` checkboxes",
+        )
+    ]
+
+
+def check_layout(
+    task: Path, name: str, front: dict[str, object], *, style: bool = True
+) -> list[Finding]:
     findings: list[Finding] = []
     word_id = None
     match = re.match(r"^([A-Z][A-Z0-9]*-\d+)", name)
@@ -161,6 +196,10 @@ def check_layout(task: Path, name: str, front: dict[str, object]) -> list[Findin
                         "index.md",
                         f"stage `{relative}` is not linked from the stages table",
                     )
+                )
+            if style and card.is_file():
+                findings += check_stage_works(
+                    card.read_text(encoding="utf-8"), f"{relative}/stage.md"
                 )
     return findings
 
@@ -322,7 +361,7 @@ def changed_rows(specs: Path, base: str) -> tuple[set[str], set[str]]:
     return touched, added
 
 
-def check_task(task: Path) -> list[Finding]:
+def check_task(task: Path, *, style: bool = True) -> list[Finding]:
     findings: list[Finding] = []
     index = task / "index.md"
     if not index.is_file():
@@ -330,7 +369,7 @@ def check_task(task: Path) -> list[Finding]:
     text = index.read_text(encoding="utf-8")
     front = spec_check.parse_frontmatter(text)
     findings += check_frontmatter(task, front)
-    findings += check_layout(task, task.name, front)
+    findings += check_layout(task, task.name, front, style=style)
 
     journals, journal_findings = spec_check.collect_journals(task)
     findings += journal_findings
@@ -343,6 +382,10 @@ def check_task(task: Path) -> list[Finding]:
     todo = task / "todo.md"
     if todo.is_file():
         findings += spec_check.check_todo(todo.read_text(encoding="utf-8"), limit=15)
+
+    spec = task / "spec.md"
+    if style and spec.is_file():
+        findings += spec_check.check_spec_scenarios(spec.read_text(encoding="utf-8"))
 
     plan = task / "plan.md"
     if plan.is_file() and CHECKBOX.search(plan.read_text(encoding="utf-8")):
@@ -384,7 +427,7 @@ def lint(specs: Path, base: str | None = None) -> list[Finding]:
         index = folder / "index.md"
         if index.is_file():
             fronts[folder.name] = spec_check.parse_frontmatter(index.read_text(encoding="utf-8"))
-        for finding in check_task(folder):
+        for finding in check_task(folder, style=base is not None):
             findings.append(
                 Finding(finding.level, finding.check, f"{folder.name}/{finding.where}", finding.message)
                 if finding.where != folder.name
@@ -392,6 +435,80 @@ def lint(specs: Path, base: str | None = None) -> list[Finding]:
             )
     findings += check_tasks_index(specs, folders, fronts, only=only, added=added)
     return findings
+
+
+def next_report(task: Path) -> list[str]:
+    """Where the work stands: current stage, first unchecked item, open items.
+
+    Reads only the task folder, no code repositories, so it is cheap enough to
+    start a new session with.
+    """
+    index = task / "index.md"
+    text = index.read_text(encoding="utf-8") if index.is_file() else ""
+    front = spec_check.parse_frontmatter(text)
+    lines = [f"Задача: {task.name} [{front.get('status', '?')}]"]
+
+    order: list[str] = []
+    for target in STAGE_LINK.findall(text):
+        if target not in order:
+            order.append(target)
+    stages_dir = task / "stages"
+    if stages_dir.is_dir():
+        for folder in sorted(path for path in stages_dir.iterdir() if path.is_dir()):
+            card = f"stages/{folder.name}/stage.md"
+            if card not in order:
+                order.append(card)
+
+    current: str | None = None
+    if not order:
+        lines.append("Этапов нет: короткий режим.")
+    for card_name in order:
+        card = task / card_name
+        if not card.is_file():
+            lines.append(f"Этап: {card_name} — карточки нет")
+            continue
+        body = card.read_text(encoding="utf-8")
+        match = STAGE_STATUS.search(body)
+        status = match.group(1) if match else "?"
+        lines.append(f"Этап: {card_name} [{status}]")
+        if status in STAGE_CLOSED or current is not None:
+            continue
+        current = card_name
+        section = ""
+        item = None
+        for line in body.splitlines():
+            if line.startswith("## "):
+                section = line[3:].strip()
+            elif re.match(r"^\s*-\s*\[ \]", line):
+                item = f"{line.strip()[5:].strip()} (## {section})" if section else line.strip()[5:].strip()
+                break
+        if item:
+            lines.append(f"Следующий пункт: {item}")
+
+    if order and current is None:
+        lines.append("Все этапы закрыты.")
+
+    problems: list[str] = []
+    for path in [task / "problems.md", *sorted(task.glob("stages/*/problems.md"))]:
+        if not path.is_file():
+            continue
+        body = path.read_text(encoding="utf-8")
+        open_count = 0
+        for block in PROBLEM_HEAD.split(body)[1::2]:
+            match = PROBLEM_STATUS.search(block)
+            if match is None or match.group(1) not in PROBLEM_CLOSED:
+                open_count += 1
+        if open_count:
+            problems.append(f"{path.relative_to(task).as_posix()} — {open_count}")
+    lines.append("Проблемы открыто: " + (", ".join(problems) if problems else "нет"))
+
+    questions = spec_check.section(text, OPEN_QUESTIONS)
+    if questions is None:
+        lines.append("Открытые вопросы: раздела нет")
+    else:
+        count = sum(1 for line in questions.splitlines() if re.match(r"^\s*-\s+\S", line))
+        lines.append(f"Открытые вопросы: {count}")
+    return lines
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -403,6 +520,13 @@ def main(argv: list[str] | None = None) -> int:
         help="path to the specs repository (default: SPECS_ROOT)",
     )
     parser.add_argument(
+        "--next",
+        type=Path,
+        default=None,
+        metavar="TASK",
+        help="print the next step for one task folder and exit",
+    )
+    parser.add_argument(
         "--base",
         metavar="REF",
         default=None,
@@ -410,6 +534,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--strict", action="store_true", help="warnings fail the run")
     args = parser.parse_args(argv)
+
+    if args.next is not None:
+        if not (args.next / "index.md").is_file():
+            print(f"task folder not found: {args.next}", file=sys.stderr)
+            return 2
+        for line in next_report(args.next):
+            print(line)
+        return 0
 
     specs = args.specs
     if specs is None:

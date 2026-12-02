@@ -4,6 +4,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import spec_lint  # noqa: E402
+import spec_check  # noqa: E402
 
 INDEX = """---
 task: T-1
@@ -231,3 +232,71 @@ def test_base_mode_reports_an_added_row_without_a_folder(tmp_path):
     findings = spec_lint.lint(specs, base=base)
 
     assert any("row `T-9-ghost` has no folder" in f"{finding.check}: {finding.message}" for finding in findings)
+
+
+def test_stage_works_in_prose_is_a_warning():
+    text = "# Этап\n\n## Работы\n\n- пункт без чекбокса\n"
+
+    findings = spec_lint.check_stage_works(text, "stages/one/stage.md")
+
+    assert [f.check for f in findings] == ["works"]
+
+
+def test_stage_works_with_checkboxes_is_clean():
+    text = "# Этап\n\n## Работы\n\n- [ ] пункт\n"
+
+    assert spec_lint.check_stage_works(text, "stages/one/stage.md") == []
+
+
+def test_requirement_without_a_scenario_is_a_warning():
+    text = "## Требование: Сумма\n\nПоле суммы.\n"
+
+    findings = spec_check.check_spec_scenarios(text)
+
+    assert [f.check for f in findings] == ["scenarios"]
+
+
+def test_full_run_keeps_other_schemes_untouched(tmp_path):
+    specs = _repo(
+        tmp_path,
+        extra={
+            "stages/one/stage.md": "# Этап\n\n**Код:** one\n\n## Работы\n\n- пункт без чекбокса\n",
+            "spec.md": "## Требование: Сумма\n\nПоле суммы.\n",
+        },
+    )
+
+    assert spec_lint.lint(specs) == []
+
+
+def test_base_mode_applies_style_checks_to_the_pushed_task(tmp_path):
+    specs = _repo(tmp_path)
+    _git(specs, "init", "-q")
+    _commit(specs, "clean task")
+    base = _head(specs)
+    (specs / "tasks" / "T-1-example" / "stages" / "one" / "stage.md").write_text(
+        "# Этап\n\n**Код:** one\n\n## Работы\n\n- пункт без чекбокса\n", encoding="utf-8"
+    )
+    _commit(specs, "prose instead of checkboxes")
+
+    findings = spec_lint.lint(specs, base=base)
+
+    assert [finding.check for finding in findings] == ["works"]
+
+
+def test_next_reports_the_first_unchecked_item(tmp_path):
+    task = tmp_path / "specs" / "tasks" / "T-1-example"
+    task.mkdir(parents=True)
+    (task / "index.md").write_text(INDEX, encoding="utf-8")
+    card = task / "stages" / "one" / "stage.md"
+    card.parent.mkdir(parents=True)
+    card.write_text(
+        "# Этап\n\n**Код:** one\n**Статус:** in-progress\n\n"
+        "## Работы\n\n- [x] сделано\n- [ ] следующее действие\n",
+        encoding="utf-8",
+    )
+
+    report = "\n".join(spec_lint.next_report(task))
+
+    assert "Следующий пункт: следующее действие" in report
+    assert "stages/one/stage.md [in-progress]" in report
+

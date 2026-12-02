@@ -909,6 +909,51 @@ def check_todo(text: str, limit: int, where: str = "todo.md") -> list[Finding]:
 
 
 # --------------------------------------------------------------------------
+# requirement scenarios
+
+_HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
+_REQUIREMENT_HEADING = re.compile(r"^Требование\s*:\s*(\S.*)$", re.IGNORECASE)
+_SCENARIO_HEADING = re.compile(r"^Сценарий\s*:\s*(\S.*)$", re.IGNORECASE)
+
+
+def parse_requirements(text: str) -> list[tuple[str, int, int]]:
+    """Return ``(name, line, scenarios)`` for every requirement heading.
+
+    A scenario belongs to the requirement above it, whatever heading level
+    either uses, so ``### Требование:`` + ``#### Сценарий:`` both fit.
+    """
+    requirements: list[list] = []
+    fenced = False
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        heading = _HEADING.match(line)
+        if heading is None:
+            continue
+        title = heading.group(2)
+        if _SCENARIO_HEADING.match(title) is not None:
+            if requirements:
+                requirements[-1][2] += 1
+            continue
+        requirement = _REQUIREMENT_HEADING.match(title)
+        if requirement is not None:
+            requirements.append([requirement.group(1), number, 0])
+    return [(name, line, count) for name, line, count in requirements]
+
+
+def check_spec_scenarios(text: str, where: str = "spec.md") -> list[Finding]:
+    """A requirement without a scenario cannot be verified at closure."""
+    return [
+        Finding("warn", "scenarios", where, f"line {line}: requirement «{name}» has no scenario")
+        for name, line, count in parse_requirements(text)
+        if count == 0
+    ]
+
+
+# --------------------------------------------------------------------------
 # runner
 
 
@@ -1166,6 +1211,10 @@ def run_checks(context: Context, *, index_mode: str = "summary") -> list[Finding
     todo = context.spec / "todo.md"
     if todo.is_file():
         findings += check_todo(read_text(todo), limit=15)
+
+    spec_md = context.spec / "spec.md"
+    if spec_md.is_file():
+        findings += check_spec_scenarios(read_text(spec_md))
     return findings
 
 
