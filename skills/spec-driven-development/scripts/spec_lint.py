@@ -15,6 +15,7 @@ Checks:
   per folder, and the row's ids, status and date match ``index.md``;
 - ``numbering``  the same journal checks as the gate: unique numbers, declared
   references, and two-sided transfers;
+- ``status``     the same status vocabularies as the gate;
 - ``todo``       ``todo.md`` stays under the cap;
 - ``works``      a stage lists work as ``- [ ]`` checkboxes, not prose;
 - ``scenarios``  every ``### Требование:`` in ``spec.md`` has a ``Сценарий``;
@@ -66,7 +67,7 @@ STAGE_STATUS = re.compile(r"^\*\*Статус:\*\*\s*(\S+)", re.MULTILINE)
 PROBLEM_HEAD = re.compile(r"^## (P[^\s.]+)", re.MULTILINE)
 PROBLEM_STATUS = re.compile(r"^\*\*Статус:\*\*\s*(\S+)", re.MULTILINE)
 OPEN_QUESTIONS = re.compile(r"^##\s+Открытые вопросы\s*$", re.MULTILINE)
-PROBLEM_CLOSED = {"решено", "закрыто", "снято"}
+PROBLEM_CLOSED = {"решено"}
 STAGE_CLOSED = {"done"}
 ROW = re.compile(r"^\|(.+)\|\s*$", re.MULTILINE)
 
@@ -378,6 +379,7 @@ def check_task(task: Path, *, style: bool = True) -> list[Finding]:
     findings += spec_check.check_references(documents, journals, spec_check.retired_tokens(journals))
     if spec_check.has_codes(journals):
         findings += spec_check.check_transfers(journals)
+    findings += spec_check.check_statuses(journals, task)
 
     todo = task / "todo.md"
     if todo.is_file():

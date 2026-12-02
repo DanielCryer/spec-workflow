@@ -766,7 +766,7 @@ def test_retired_removal_needs_no_transfer_pair(tmp_path):
     assert findings == []
 
 
-def test_reference_to_a_retired_number_resolves(tmp_path):
+def test_reference_to_a_retired_number_is_a_warning(tmp_path):
     spec = _stage_spec(
         tmp_path,
         summary="- **Dtc.1** — один писатель",
@@ -780,7 +780,8 @@ def test_reference_to_a_retired_number_resolves(tmp_path):
 
     findings = spec_check.run_checks(spec_check.load_context(spec, tmp_path))
 
-    assert findings == []
+    assert [(finding.level, finding.check) for finding in findings] == [("warn", "numbering")]
+    assert "Dtc.2" in findings[0].message and "rewrite" in findings[0].message
 
 
 def test_record_promoted_to_the_root_is_named_on_both_sides(tmp_path):
@@ -832,3 +833,42 @@ def test_scenario_counts_only_for_the_requirement_above_it():
 
     assert spec_check.parse_requirements(text) == [("Одно", 3, 2)]
 
+
+
+def test_frontmatter_keeps_a_hash_inside_a_value():
+    front = spec_check.parse_frontmatter(
+        "---\ntitle: Фикс issue#12\npr: https://x/pull/1#discussion\n"
+        "repos: [core, api]  # комментарий\n---\n"
+    )
+
+    assert front["title"] == "Фикс issue#12"
+    assert front["pr"] == "https://x/pull/1#discussion"
+    assert front["repos"] == ["core", "api"]
+
+
+def test_unknown_status_is_an_error_and_решено_needs_a_link():
+    decisions = spec_check.Journal(
+        "D", "", "decisions.md",
+        "## D1. one — 2026-11-03\n\n- **Статус:** отменено\n\n"
+        "## D2. two — 2026-11-03\n\n- **Статус:** действует\n",
+    )
+    problems = spec_check.Journal(
+        "P", "", "problems.md",
+        "## P1. one — 2026-11-03\n\n- **Статус:** решено\n- **Ссылки:** —\n\n"
+        "## P2. two — 2026-11-03\n\n- **Статус:** решено\n",
+    )
+
+    findings = spec_check.check_statuses([decisions, problems], Path("/nonexistent"))
+
+    assert [(f.level, f.where, f.message) for f in findings] == [
+        ("error", "decisions.md", "D1: `отменено` is not one of ['действует', 'заменено', 'объединено', 'снято']"),
+        ("error", "problems.md", "P2 is решено without a link in **Ссылки:**"),
+    ]
+
+
+def test_open_problem_status_is_accepted():
+    problems = spec_check.Journal(
+        "P", "", "problems.md", "## P1. one — 2026-11-03\n\n- **Статус:** открыто\n"
+    )
+
+    assert spec_check.check_statuses([problems], Path("/nonexistent")) == []

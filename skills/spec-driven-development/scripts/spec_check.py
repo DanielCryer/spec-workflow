@@ -11,7 +11,8 @@ Checks:
   ``plan.md``, ``stages/*.md`` and ``stages/*/stage.md``; the code may be C, C++,
   Python, TypeScript or QML;
 - ``commits``   every ``repo@hash`` and bare ``@hash`` resolves to a commit;
-- ``paths``     every ``file.ext:NN`` reference points inside an existing file;
+- ``paths``     every ``file.ext:NN`` reference is checked against an existing file
+  and its length (warnings: a line number drifts, a path may be ambiguous);
 - ``numbering`` decision and problem numbers are unique in the task folder, a
   stage journal always carries its stage code, every reference resolves to a
   record, a retired line in ``## Снято`` or a transfer, the summary lists every
@@ -25,6 +26,7 @@ Checks:
   a return condition. Only comments count: a marker inside a string literal or
   a docstring is not a marker, and identifiers such as ``QShortcut::activated``
   do not match;
+- ``status``    ``**Статус:**`` of every record and stage card is in its vocabulary;
 - ``todo``      ``todo.md`` stays under the cap.
 
 The gate never runs the tests: running them is the executor's job, and the
@@ -139,6 +141,15 @@ _CODE_DECL = re.compile(
     r"\*\*\s*Код:?\s*\*\*:?[ \t]*`?([A-Za-z0-9_-]+)`?", re.MULTILINE
 )
 _CODE_TEXT = re.compile(r"[a-z]{2,8}")
+_RETIRED_SECTION = re.compile(
+    r"^##[ \t]+(?:Снято|Retired|Перенесено|Moved)[ \t]*$.*?(?=^## |\Z)",
+    re.MULTILINE | re.IGNORECASE | re.DOTALL,
+)
+_STATUS = re.compile(r"\*\*\s*Статус:?\s*\*\*:?[ \t]*(\S+)")
+_LINKS = re.compile(r"\*\*\s*Ссылки:?\s*\*\*:?[ \t]*(\S.*)")
+DECISION_STATUSES = frozenset({"действует", "объединено", "заменено", "снято"})
+PROBLEM_STATUSES = frozenset({"открыто", "обойдено", "решено"})
+STAGE_STATUSES = frozenset({"todo", "in-progress", "done"})
 
 # A marker lives in a comment: `# shortcut:`, `// shortcut:`, `/* shortcut: */`.
 # Without the prefix, `QShortcut::activated` and strings like "shortcut: …"
@@ -661,25 +672,43 @@ def check_references(
     journals: Sequence[Journal],
     moved: Iterable[Token] = (),
 ) -> list[Finding]:
-    """Every number mentioned in the folder resolves to a record or a transfer."""
+    """Every number mentioned in the folder resolves to a record.
+
+    A number that moved, merged or was dropped is a warning: the reference
+    should be rewritten to the number it has now. Transfer lines themselves
+    (``## Снято`` and ``**Было:**``) name old numbers on purpose and are skipped.
+    """
     declared = {
         token
         for journal in journals
         for token, _ in record_spans(journal.text, journal.kind)
     }
-    allowed = declared | set(moved)
+    retired = set(moved)
     findings: list[Finding] = []
     for where, text in documents:
-        for token in sorted(tokens_in(text), key=lambda item: item.text):
-            if token not in allowed:
+        scanned = _RETIRED_SECTION.sub("", _BY_WAS.sub("", text))
+        for token in sorted(tokens_in(scanned), key=lambda item: item.text):
+            if token in declared:
+                continue
+            if token in retired:
                 findings.append(
                     Finding(
-                        "error",
+                        "warn",
                         "numbering",
                         where,
-                        f"refers to {token.text}, which is not declared",
+                        f"refers to {token.text}, which was moved, merged or dropped: "
+                        "rewrite the reference to the number it has now",
                     )
                 )
+                continue
+            findings.append(
+                Finding(
+                    "error",
+                    "numbering",
+                    where,
+                    f"refers to {token.text}, which is not declared",
+                )
+            )
     return findings
 
 
@@ -786,6 +815,56 @@ def check_transfers(journals: Sequence[Journal]) -> list[Finding]:
                         "but no transfer line says so",
                     )
                 )
+    return findings
+
+
+def check_statuses(journals: Sequence[Journal], spec: Path) -> list[Finding]:
+    """Status words come from the formats' vocabularies; a typo is an error.
+
+    A ``решено`` problem must name where the fix is seen, so its ``**Ссылки:**``
+    line cannot be empty. A record without a status line is not judged here:
+    the format names the field, the gate checks only the values that are written.
+    """
+    findings: list[Finding] = []
+    for journal in journals:
+        if journal.kind not in ("D", "P"):
+            continue
+        vocabulary = DECISION_STATUSES if journal.kind == "D" else PROBLEM_STATUSES
+        for token, body in record_spans(journal.text, journal.kind):
+            match = _STATUS.search(body)
+            if match is None:
+                continue
+            value = match.group(1).rstrip(".,;")
+            if value not in vocabulary:
+                findings.append(
+                    Finding(
+                        "error",
+                        "status",
+                        journal.path,
+                        f"{token.text}: `{value}` is not one of {sorted(vocabulary)}",
+                    )
+                )
+            elif value == "решено" and _LINKS.search(body) is None:
+                findings.append(
+                    Finding(
+                        "error",
+                        "status",
+                        journal.path,
+                        f"{token.text} is решено without a link in **Ссылки:**",
+                    )
+                )
+    for card in sorted(spec.glob("stages/*/stage.md")):
+        relative = card.relative_to(spec).as_posix()
+        match = _STATUS.search(read_text(card))
+        if match is not None and match.group(1) not in STAGE_STATUSES:
+            findings.append(
+                Finding(
+                    "error",
+                    "status",
+                    relative,
+                    f"`{match.group(1)}` is not one of {sorted(STAGE_STATUSES)}",
+                )
+            )
     return findings
 
 
@@ -994,7 +1073,7 @@ def parse_frontmatter(text: str) -> dict[str, object]:
     block = text[3:end] if end != -1 else ""
     out: dict[str, object] = {}
     for line in block.splitlines():
-        line = line.split("#", 1)[0].strip()
+        line = re.sub(r"(^|\s)#.*$", "", line).strip()
         if ":" not in line:
             continue
         key, _, value = line.partition(":")
@@ -1197,6 +1276,7 @@ def run_checks(context: Context, *, index_mode: str = "summary") -> list[Finding
     findings += check_references(documents, journals, moved=retired_tokens(journals))
     if has_codes(journals):
         findings += check_transfers(journals)
+    findings += check_statuses(journals, context.spec)
 
     findings += check_shortcuts(
         [
