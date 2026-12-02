@@ -1,6 +1,6 @@
 ---
 name: spec-light
-description: Лёгкий режим спек для обычной задачи — завести папку в репозитории спек (SPECS_ROOT), index.md, строку в TASKS.md, заметки с требованиями к результату и закрытие. Без этапов, журналов решений и гейта. Use when the user asks «заведи спеку», «запиши задачу в спеки», «где спека по …» for an ordinary task, or asks where the plan and open questions of a small task live.
+description: Лёгкий режим спек для обычной задачи — завести папку в репозитории спек (SPECS_ROOT), index.md, строку в TASKS.md, заметки с требованиями к результату и закрытие. Без этапов, журналов решений и гейта. Use when the user asks «заведи спеку», «запиши задачу в спеки», «где спека по …» for an ordinary task, or asks where the plan and open questions of a small task live. Not for tasks with stages or decision journals — those use spec-driven-development.
 ---
 
 # Spec-light: короткая задача в репозитории спек
@@ -18,7 +18,7 @@ description: Лёгкий режим спек для обычной задачи
 
 - папка `tasks/<ID>-<slug>/` с `index.md` — по общему формату;
 - строка в `TASKS.md` — той же правкой;
-- `notes.md` — проработка до работы, вопросы, что решили. Без номеров, правится и удаляется свободно;
+- `notes.md` — проработка до работы, вопросы, что решили. Без номеров, правится свободно; блоки можно вычищать, сам файл не удаляется;
 - `todo.md` — действия вне задачи, если появились.
 
 Не заводить: `decisions.md`, `problems.md`, `stages/`, `plan.md`, `spec.md`, `rules/`, `analysis/`. Нет журнала — нет нумерации, сводок и ревизии.
@@ -29,8 +29,8 @@ description: Лёгкий режим спек для обычной задачи
 
 ```markdown
 ## Требования к результату
-- Когда …, то …
-- Когда …, то …
+- Когда …, то … — тест X или стенд
+- Когда …, то … — тест Y
 
 ## Проверено
 - Когда …: тест X, commit abc123
