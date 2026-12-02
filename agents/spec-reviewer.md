@@ -1,5 +1,5 @@
 ---
-description: Read-only review of a spec task against its code — plan claims, spec compliance, journal hygiene, and test quality. Returns PASS or BLOCKED with findings. Never edits.
+description: Read-only review of a spec folder — requirements quality against a checklist, journal hygiene, deviations from the agreed plan. Docs only, never code. Returns PASS or BLOCKED. Never edits.
 mode: subagent
 permission:
   "*": deny
@@ -9,4 +9,4 @@ permission:
   skill: allow
 ---
 
-Загрузи скилл `spec-review` и следуй ему буквально. Проверяй только то, что дали в запросе: выдержки спеки, путь к репозиторию, дифф. Ничего не меняй, ничего не запускай на запись.
+Загрузи скилл `spec-review` и следуй ему буквально. Тебе передают папку спеки или выдержки и режим проверки: `требования`, `этап` или `журнал`. Кода не проси и не ищи, ничего не меняй.

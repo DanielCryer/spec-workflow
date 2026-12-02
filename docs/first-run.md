@@ -149,7 +149,7 @@ ERROR  symbols    stages/calc/stage.md:9  checked item names `Calculatr`, which 
 
 Попросите агента:
 
-> Найди субагента `spec-reviewer` и проверь такой дифф по скиллу `spec-review`. Спека требует, чтобы тест проверял сложение.
+> Найди субагента `code-checker` и проверь такой дифф по скиллу `spec-code-check`. Спека требует, чтобы тест проверял сложение.
 >
 > ```diff
 > +TEST(Calc, Add)

@@ -47,7 +47,7 @@ Windows (PowerShell): `git clone https://github.com/DanielCryer/spec-workflow.gi
 
 Если массив `skills` уже есть — дописать строку в него. `~/` раскрывается от домашнего каталога, поэтому запись одинакова на Windows и на Linux.
 
-Проверка: каталог `~/src/spec-workflow/skills` существует, в нём подкаталоги с `SKILL.md` (`spec-driven-development`, `spec-light`, `controlled-work`, `spec-review`), конфиг остался валидным JSONC.
+Проверка: каталог `~/src/spec-workflow/skills` существует, в нём подкаталоги с `SKILL.md` (`spec-driven-development`, `spec-light`, `controlled-work`, `spec-review`, `spec-plan-check`, `spec-code-check`, `spec-research`), конфиг остался валидным JSONC.
 
 ## 3. Разделы
 
@@ -57,7 +57,7 @@ Windows (PowerShell): `git clone https://github.com/DanielCryer/spec-workflow.gi
 |---|---|---|
 | 3A | скилл `spec-driven-development` + гейт `spec_check.py` | раздел 2 |
 | 3B | скилл `controlled-work` (режимы quick/step/run) | раздел 2 |
-| 3C | ревьюер: скилл `spec-review` + субагент `spec-reviewer` | 3B |
+| 3C | проверяющие: скиллы `spec-review`, `spec-plan-check`, `spec-code-check`, `spec-research` + субагенты `spec-reviewer`, `plan-checker`, `code-checker`, `spec-researcher` | 3B |
 | 3D | слэш-команды `/quick`, `/step`, `/run` | 3B |
 | 3E | шаблон репозитория спек + `SPECS_ROOT` | 3A |
 | 3F | первый прогон: демо-задача, зелёный и красный гейт, `BLOCKED` | 3A–3C |
@@ -77,16 +77,18 @@ python3 ~/src/spec-workflow/skills/spec-driven-development/scripts/spec_check.py
 
 Ставится разделом 2. Проверка: скилл виден в списке скиллов сессии и загружается по id `controlled-work`.
 
-### 3C. Ревьюер
+### 3C. Проверяющие и исследователь
 
 ```sh
 mkdir -p ~/.config/opencode/agents
-ln -sf ~/src/spec-workflow/agents/spec-reviewer.md ~/.config/opencode/agents/spec-reviewer.md
+for agent in spec-reviewer plan-checker code-checker spec-researcher; do
+  ln -sf ~/src/spec-workflow/agents/$agent.md ~/.config/opencode/agents/$agent.md
+done
 ```
 
-Симлинк держит агента в согласии с клоном: после обновления библиотеки копировать заново не нужно. Windows без прав на симлинки — `Copy-Item`, тогда повторять после каждого обновления.
+Симлинк держит агентов в согласии с клоном: после обновления библиотеки копировать заново не нужно. Windows без прав на симлинки — `Copy-Item`, тогда повторять после каждого обновления.
 
-Проверка: субагент `spec-reviewer` запускается и умеет загрузить скилл `spec-review` при запрете на запись. Если субагент не видит скилл — не выдумывай обход, напиши об этом: значит, версия OpenCode не разрешает `skill` в правах агента.
+Проверка: субагент `code-checker` запускается и умеет загрузить скилл `spec-code-check` при запрете на запись; `spec-researcher` может писать в `analysis/`. Если субагент не видит скилл — не выдумывай обход, напиши об этом: значит, версия OpenCode не разрешает `skill` в правах агента.
 
 ### 3D. Команды
 
