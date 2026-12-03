@@ -12,7 +12,6 @@ ids: [T-1]
 kind: project
 status: draft
 created: 2026-01-01
-updated: 2026-01-01
 repos: []
 ---
 
@@ -27,9 +26,9 @@ repos: []
 
 TASKS = """# Задачи
 
-| Тип | Папка | Основной ID | Все ID | Статус | Обновлено |
-|-----|-------|-------------|--------|--------|-----------|
-| project | T-1-example | T-1 | T-1 | draft | 2026-01-01 |
+| Тип | Папка | Основной ID | Все ID | Статус |
+|-----|-------|-------------|--------|--------|
+| project | T-1-example | T-1 | T-1 | draft |
 """
 
 
@@ -59,10 +58,10 @@ def test_clean_repository_has_no_findings(tmp_path):
 
 
 def test_missing_frontmatter_key_is_an_error(tmp_path):
-    index = INDEX.replace("updated: 2026-01-01\n", "")
+    index = INDEX.replace("created: 2026-01-01\n", "")
     findings = spec_lint.lint(_repo(tmp_path, index=index))
 
-    assert any("`updated` is missing" in message for message in _messages(findings))
+    assert any("`created` is missing" in message for message in _messages(findings))
 
 
 def test_unknown_status_is_an_error(tmp_path):
@@ -75,8 +74,8 @@ def test_unknown_status_is_an_error(tmp_path):
 def test_missing_tasks_row_is_an_error(tmp_path):
     tasks = """# Задачи
 
-| Тип | Папка | Основной ID | Все ID | Статус | Обновлено |
-|-----|-------|-------------|--------|--------|-----------|
+| Тип | Папка | Основной ID | Все ID | Статус |
+|-----|-------|-------------|--------|--------|
 """
     findings = spec_lint.lint(_repo(tmp_path, tasks=tasks))
 
@@ -91,7 +90,7 @@ def test_tasks_status_must_match_the_index(tmp_path):
 
 
 def test_orphan_tasks_row_is_an_error(tmp_path):
-    tasks = TASKS + "| project | nothing | T-9 | T-9 | draft | 2026-01-01 |\n"
+    tasks = TASKS + "| project | nothing | T-9 | T-9 | draft |\n"
     findings = spec_lint.lint(_repo(tmp_path, tasks=tasks))
 
     assert any("row `nothing` has no folder" in message for message in _messages(findings))

@@ -53,7 +53,7 @@ import spec_check  # noqa: E402
 
 Finding = spec_check.Finding
 
-REQUIRED = ("task", "ids", "kind", "status", "created", "updated")
+REQUIRED = ("task", "ids", "kind", "status", "created")
 KINDS = {"project", "problem", "research"}
 STATUSES = {"draft", "approved", "in-progress", "done", "cancelled", "shelved"}
 WORD_ID = re.compile(r"^[A-Z][A-Z0-9]*-\d+$")
@@ -107,7 +107,7 @@ def check_frontmatter(task: Path, front: dict[str, object]) -> list[Finding]:
                 f"`status: {status}` is not one of {sorted(STATUSES)}",
             )
         )
-    for key in ("created", "updated"):
+    for key in ("created",):
         value = front.get(key)
         if isinstance(value, str) and not DATE.match(value):
             findings.append(
@@ -228,13 +228,13 @@ def check_tasks_index(
         return [Finding("error", "tasks", "TASKS.md", "TASKS.md is missing")]
     table: dict[str, list[str]] = {}
     for cells in rows_of(path.read_text(encoding="utf-8")):
-        if len(cells) < 6 or cells[0] == "Тип":
+        if len(cells) < 5 or cells[0] == "Тип":
             continue
         folder = cells[1]
         match = re.search(r"\[([^\]]+)\]\(", folder)
         if match:
             folder = match.group(1)
-        table[folder.strip("` ")] = cells[2:6]
+        table[folder.strip("` ")] = cells[2:5]
     for folder in folders:
         name = folder.name
         if only is not None and name not in only:
@@ -244,7 +244,7 @@ def check_tasks_index(
                 Finding("error", "tasks", "TASKS.md", f"no row for `{name}`")
             )
             continue
-        main_id, all_ids, status, updated = table[name]
+        main_id, all_ids, status = table[name]
         front = fronts.get(name, {})
         if isinstance(front.get("task"), str) and main_id != front["task"]:
             findings.append(
@@ -273,15 +273,6 @@ def check_tasks_index(
                     "tasks",
                     "TASKS.md",
                     f"row `{name}` has status `{status}`, index has `{front['status']}`",
-                )
-            )
-        if isinstance(front.get("updated"), str) and updated != front["updated"]:
-            findings.append(
-                Finding(
-                    "warn",
-                    "tasks",
-                    "TASKS.md",
-                    f"row `{name}` has date `{updated}`, index has `{front['updated']}`",
                 )
             )
     known = {folder.name for folder in folders}

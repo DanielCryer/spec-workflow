@@ -17,7 +17,6 @@ ids: [FRONT-9567]       # все ID папки, включая основной
 kind: project           # project | problem | research
 status: in-progress     # draft | approved | in-progress | done | cancelled | shelved
 created: 2026-12-02
-updated: 2026-12-02
 ---
 ```
 
@@ -28,10 +27,10 @@ updated: 2026-12-02
 ## Строка в TASKS.md
 
 ```markdown
-| project | FRONT-9567-reactor-load | FRONT-9567 | FRONT-9567 | in-progress | 2026-12-02 |
+| project | FRONT-9567-reactor-load | FRONT-9567 | FRONT-9567 | in-progress |
 ```
 
-Тип, папка, основной ID, все ID через запятую, статус и дата — те же, что в `index.md`.
+Тип, папка, основной ID, все ID через запятую и статус — те же, что в `index.md`.
 
 ## Закрытие
 

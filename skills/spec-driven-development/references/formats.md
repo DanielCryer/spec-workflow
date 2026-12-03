@@ -15,7 +15,6 @@ parent:                 # основной ID проекта, если папк�
 title: Короткое название работы
 status: in-progress     # draft | approved | in-progress | done | cancelled | shelved
 created: 2026-11-03
-updated: 2026-11-12
 repos: [core, api]      # имя, путь или имя=путь (подмодуль: beta/Sources/UiFramework)
 branches: {core: FRONT-1234-short-slug}   # репозиторий: ветка
 pr:                     # ссылка на PR, если есть
