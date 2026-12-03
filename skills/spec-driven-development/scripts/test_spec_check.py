@@ -506,6 +506,28 @@ def test_problem_journal_reads_the_archive(tmp_path):
     assert findings == []
 
 
+def test_merged_record_marker_is_not_a_reference(tmp_path):
+    (tmp_path / "decisions.md").write_text(
+        "# Решения\n\n"
+        "## Действующие решения\n\n"
+        "- **Тема** — правило (D3).\n\n"
+        "## D3. Объединённая запись + D1, D2 — 2026-11-03\n\n"
+        "- **Статус:** действует\n\n"
+        "## Снято\n\n"
+        "- D1 → влито в D3\n"
+        "- D2 → влито в D3\n",
+        encoding="utf-8",
+    )
+
+    journals, findings = spec_check.collect_journals(tmp_path)
+    findings += spec_check.check_references(
+        [("decisions.md", (tmp_path / "decisions.md").read_text(encoding="utf-8"))],
+        journals,
+    )
+
+    assert [finding.message for finding in findings if "D1" in finding.message or "D2" in finding.message] == []
+
+
 def _stage_spec(
     tmp_path,
     *,

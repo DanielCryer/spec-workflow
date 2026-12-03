@@ -125,6 +125,10 @@ _RETIRED_HEADING = re.compile(
     re.MULTILINE | re.IGNORECASE,
 )
 _REFERENCE = re.compile(r"\b([DP])(?:([a-z]{2,8})\.)?(\d{1,4})\b")
+_MERGE_MARKER = re.compile(
+    r"\+[ \t]*[DP](?:[a-z]{2,8}\.)?\d+"
+    r"(?:[ \t]*,[ \t]*[DP](?:[a-z]{2,8}\.)?\d+)*"
+)
 _RETIRED_LINE = re.compile(
     r"^-[ \t]*([DP](?:[a-z]{2,8}\.)?\d+)[ \t]*→[ \t]*(.*)$",
     re.MULTILINE,
@@ -667,6 +671,18 @@ def check_journal_numbering(
     return findings
 
 
+def _merge_markers_removed(text: str) -> str:
+    """Drop ``+ D5`` merge markers from record headings.
+
+    The suffix names the records a decision absorbed, on purpose, like a line
+    in ``## Снято``. It is not a reference that has to be rewritten.
+    """
+    return "\n".join(
+        _MERGE_MARKER.sub("", line) if line.startswith("## ") else line
+        for line in text.splitlines()
+    )
+
+
 def check_references(
     documents: Iterable[tuple[str, str]],
     journals: Sequence[Journal],
@@ -686,7 +702,9 @@ def check_references(
     retired = set(moved)
     findings: list[Finding] = []
     for where, text in documents:
-        scanned = _RETIRED_SECTION.sub("", _BY_WAS.sub("", text))
+        scanned = _merge_markers_removed(
+            _RETIRED_SECTION.sub("", _BY_WAS.sub("", text))
+        )
         for token in sorted(tokens_in(scanned), key=lambda item: item.text):
             if token in declared:
                 continue
