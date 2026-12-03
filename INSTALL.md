@@ -96,14 +96,15 @@ done
 ```sh
 mkdir -p ~/.config/opencode/commands
 ln -sf ~/src/spec-workflow/commands/quick.md ~/src/spec-workflow/commands/step.md \
-   ~/src/spec-workflow/commands/run.md ~/.config/opencode/commands/
+   ~/src/spec-workflow/commands/run.md ~/src/spec-workflow/commands/sdd.md \
+   ~/.config/opencode/commands/
 ```
 
 Симлинки не отстают от клона: правки в библиотеке действуют сразу. Windows без прав на симлинки — `Copy-Item` с повтором после каждого обновления.
 
 Не перезаписывай одноимённые файлы, которых нет в библиотеке, и не удаляй чужие команды.
 
-Проверка: `/step` есть в списке команд.
+Проверка: `/sdd` и `/step` есть в списке команд.
 
 ### 3E. Репозиторий спек
 
