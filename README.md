@@ -64,6 +64,7 @@ git clone https://github.com/DanielCryer/spec-workflow.git ~/src/spec-workflow
 - [`docs/first-run.md`](docs/first-run.md) — 20 минут руками: зелёный гейт, красный гейт, `BLOCKED`.
 - [`docs/concept.md`](docs/concept.md) — почему именно так, что мы этим покупаем и чем платим.
 - [`docs/walkthrough.md`](docs/walkthrough.md) — одна задача от заведения до закрытия, с файлами.
+- [`docs/agent-models.md`](docs/agent-models.md) — какие модели и режимы ставить ролям и почему; пример на одной машине.
 - [`INSTALL.md`](INSTALL.md) — установка и обновление.
 
 Правила ведения записей лежат в `skills/spec-driven-development/references/formats.md`, структура репозитория спек — в `templates/specs-repo/README.md`.
