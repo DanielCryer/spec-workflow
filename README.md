@@ -29,12 +29,13 @@
 | `spec-driven-development` | где живут спеки, что читать, что писать, гейт `spec_check.py`, роли и точки сверки | — |
 | `spec-light` | короткая задача без этапов и журналов | — |
 | `controlled-work` | режимы `quick`/`step`/`run`, роли координатора, исполнителя и проверяющих | — |
+| `spec-executor` | рабочий пункт: как пишется код, скоуп, формат отчёта | `controlled-work` |
 | `spec-review` | проверка документов: требования, покрытие, отклонения, журнал | `controlled-work` |
 | `spec-plan-check` | покрытие: сценарий ↔ пункт ↔ канал проверки | `controlled-work` |
 | `spec-code-check` | код против сценариев, вердикт `пройдена`/`не пройдена` | `controlled-work` |
 | `spec-research` | разбор текущего поведения в `analysis/` | `controlled-work` |
 
-Вместе с ними: команды `/quick`, `/step`, `/run`, агенты `spec-reviewer`, `plan-checker`, `code-checker`, `spec-researcher` и шаблон репозитория спек.
+Вместе с ними: команды `/quick`, `/step`, `/run`, агенты `spec-executor`, `spec-reviewer`, `plan-checker`, `code-checker`, `spec-researcher` и шаблон репозитория спек.
 
 ## Если ссылку прислали агенту
 

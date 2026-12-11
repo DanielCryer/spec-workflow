@@ -43,6 +43,25 @@ def test_flags_tab_and_duplicate_key():
     assert reasons(["permission:", "  read: allow", "  grep: allow"]) == []
 
 
+def test_allows_list_of_mappings():
+    assert (
+        reasons(
+            [
+                "permissions:",
+                '  - action: read',
+                '    resource: "*"',
+                "    effect: allow",
+                '  - action: shell',
+                '    resource: "git status *"',
+                "    effect: allow",
+            ]
+        )
+        == []
+    )
+    # Inside one item a repeated key still overrides the first one.
+    assert reasons(["permissions:", "  - action: read", "  action: grep"]) == ["duplicate key `action`"]
+
+
 def test_allows_quoted_values_and_block_scalars():
     assert (
         reasons(

@@ -53,6 +53,10 @@ def unsafe_lines(frontmatter: list[str]) -> list[tuple[int, str, str]]:
             continue
 
         body = text[2:].lstrip() if text.startswith("- ") else text
+        if text.startswith("- "):
+            # A new sequence item starts its own mapping: keys of the previous item,
+            # including the one at this indent, do not collide with this one.
+            seen = {(level, name) for level, name in seen if level < indent}
         key, separator, value = body.partition(":")
         if not separator:
             continue
