@@ -564,9 +564,6 @@ def check_journal_numbering(
     """
     findings: list[Finding] = []
     seen: dict[str, str] = {}
-    groups: dict[tuple[str, str], list[int]] = {}
-    group_where: dict[tuple[str, str], str] = {}
-    retired = {(token.kind, token.code, token.number) for token in retired_tokens(journals)}
     for journal in journals:
         for token, _body in record_spans(journal.text, journal.kind):
             if journal.code == "" and token.code:
@@ -599,37 +596,6 @@ def check_journal_numbering(
                 )
             else:
                 seen[token.text] = journal.path
-            scope_matches = (
-                token.code == journal.code
-                if journal.code not in ("", "#archive")
-                else (journal.code == "#archive" or not token.code)
-            )
-            if scope_matches:
-                group = (journal.kind, token.code)
-                groups.setdefault(group, []).append(token.number)
-                group_where.setdefault(group, journal.path)
-
-    # The archive keeps the numbers a record arrived with, so a gap is counted
-    # across the live journal and the archive of the same scope.
-    for (kind, code), numbers in sorted(groups.items()):
-        # A number that moved out is not missing, and it does not extend the
-        # range: the counter is judged by the records that still live there.
-        retired_here = {
-            number for kind_, code_, number in retired if (kind_, code_) == (kind, code)
-        }
-        gaps = sorted(
-            set(range(1, max(numbers, default=0) + 1)) - set(numbers) - retired_here
-        )
-        prefix = f"{kind}{code}{'.' if code else ''}"
-        for number in gaps:
-            findings.append(
-                Finding(
-                    "warn",
-                    "numbering",
-                    group_where[(kind, code)],
-                    f"{prefix}{number} is missing from the sequence",
-                )
-            )
 
     # Every decisions journal answers for its own records: the root summary
     # indexes bare numbers, a stage summary indexes the coded ones. A journal

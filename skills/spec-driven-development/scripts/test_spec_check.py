@@ -108,7 +108,7 @@ def test_file_refs_check_bounds_ambiguity_and_missing_files(tmp_path):
     assert "not found" in messages[2]
 
 
-def test_numbering_reports_duplicates_gaps_index_drift_and_dangling_refs():
+def test_numbering_reports_duplicates_index_drift_and_dangling_refs():
     decisions = (
         "## Действующие решения\n\n- **D1** — one\n\n"
         "## D1. one — 2026-11-03\n\n## D2. two — 2026-11-03\n\n"
@@ -123,9 +123,20 @@ def test_numbering_reports_duplicates_gaps_index_drift_and_dangling_refs():
     messages = [finding.message for finding in findings]
     assert any("D2 is declared twice" in message for message in messages)
     assert any("D2 is missing from the active index" in message for message in messages)
-    assert any("P2 is missing from the sequence" in message for message in messages)
     assert any("refers to P2" in message for message in messages)
     assert any("refers to D9" in message for message in messages)
+
+
+def test_a_gap_in_the_sequence_is_not_a_finding():
+    decisions = (
+        "## Действующие решения\n\n- **D1** — one\n- **D4** — four\n\n"
+        "## D1. one — 2026-11-03\n\n## D4. four — 2026-11-03\n"
+    )
+    problems = "## P1. one — 2026-11-03\n\n## P3. three — 2026-11-03\n"
+
+    findings = spec_check.check_numbering(decisions, problems, [])
+
+    assert findings == []
 
 
 def test_thematic_summary_indexes_decisions_without_a_line_per_record():
