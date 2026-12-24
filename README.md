@@ -35,7 +35,7 @@
 | `spec-code-check` | код против сценариев, вердикт `пройдена`/`не пройдена` | `controlled-work` |
 | `spec-research` | разбор текущего поведения в `analysis/` | `controlled-work` |
 
-Вместе с ними: команды `/quick`, `/step`, `/run`, агенты `spec-executor`, `spec-reviewer`, `plan-checker`, `code-checker`, `spec-researcher` и шаблон репозитория спек.
+Вместе с ними: команды `/quick`, `/step`, `/run`, агенты `spec-executor`, `spec-reviewer`, `plan-checker`, `code-checker`, `spec-researcher`, `spec-tester` и шаблон репозитория спек. Связка с живым окружением — проектная: имя скилла тестировщика задаётся локальным `${SPECS_ROOT}/.sdd.local.json` (вне git), без него SDD работает без живой проверки.
 
 ## Если ссылку прислали агенту
 

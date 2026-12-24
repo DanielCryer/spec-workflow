@@ -57,7 +57,7 @@ Windows (PowerShell): `git clone https://github.com/DanielCryer/spec-workflow.gi
 |---|---|---|
 | 3A | скилл `spec-driven-development` + гейт `spec_check.py` | раздел 2 |
 | 3B | скилл `controlled-work` (режимы quick/step/run) | раздел 2 |
-| 3C | исполнитель и проверяющие: скиллы `spec-executor`, `spec-review`, `spec-plan-check`, `spec-code-check`, `spec-research` + субагенты `spec-executor`, `spec-reviewer`, `plan-checker`, `code-checker`, `spec-researcher` | 3B |
+| 3C | исполнитель и проверяющие: скиллы `spec-executor`, `spec-review`, `spec-plan-check`, `spec-code-check`, `spec-research` + субагенты `spec-executor`, `spec-reviewer`, `plan-checker`, `code-checker`, `spec-researcher`, `spec-tester` | 3B |
 | 3D | слэш-команды `/quick`, `/step`, `/run` | 3B |
 | 3E | шаблон репозитория спек + `SPECS_ROOT` | 3A |
 | 3F | первый прогон: демо-задача, зелёный и красный гейт, `BLOCKED` | 3A–3C |
@@ -82,14 +82,16 @@ python3 ~/src/spec-workflow/skills/spec-driven-development/scripts/spec_check.py
 
 ```sh
 mkdir -p ~/.config/opencode/agents
-for agent in spec-executor spec-reviewer plan-checker code-checker spec-researcher; do
+for agent in spec-executor spec-reviewer plan-checker code-checker spec-researcher spec-tester; do
   ln -sf ~/src/spec-workflow/agents/$agent.md ~/.config/opencode/agents/$agent.md
 done
 ```
 
 Симлинк держит агентов в согласии с клоном: после обновления библиотеки копировать заново не нужно. Windows без прав на симлинки — `Copy-Item`, тогда повторять после каждого обновления.
 
-Проверка: `spec-executor` правит файлы и не может закоммитить — `git commit` отклоняется правами агента; субагент `code-checker` запускается и умеет загрузить скилл `spec-code-check` при запрете на запись; `spec-researcher` может писать в `analysis/`; `spec-reviewer` читает `git status` в репозитории спек. Если субагент не видит скилл — не выдумывай обход, напиши об этом: значит, версия OpenCode не разрешает `skill` в правах агента.
+Проверка: `spec-executor` правит файлы и не может закоммитить — `git commit` отклоняется правами агента; субагент `code-checker` запускается и умеет загрузить скилл `spec-code-check` при запрете на запись; `spec-researcher` может писать в `analysis/`; `spec-reviewer` читает `git status` в репозитории спек; `spec-tester` запускается и видит инструмент `skill`. Если субагент не видит скилл — не выдумывай обход, напиши об этом: значит, версия OpenCode не разрешает `skill` в правах агента.
+
+Живая проверка на окружении подключается проектом через локальный `${SPECS_ROOT}/.sdd.local.json` (в `.gitignore`, у каждой машины свой; образец — `.sdd.example.json` в шаблоне из 3E). Без файла SDD работает как обычно, только без тестировщика.
 
 ### 3D. Команды
 
