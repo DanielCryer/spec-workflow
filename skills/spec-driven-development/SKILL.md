@@ -158,7 +158,7 @@ description: Use when the user explicitly asks to work in spec-driven mode (spec
 | G2 | спека исправлена и актуализирована | `spec-reviewer` + человек | работы по этапу |
 | G3 | перед run | `plan-checker` + человек | запуск шага |
 | G4 | после run | `code-checker` (+ `spec-reviewer`, если спека менялась) | закрытие шага |
-| G5 | этап готов | `spec-reviewer` + отчёт | закрытие этапа |
+| G5 | этап готов | `spec-reviewer` + отчёт + человек (согласие) | закрытие этапа |
 | G6 | любая правка журнала: `D`, `P`, статус | `spec-reviewer` (форма, смысл, концепция ли) + человек (согласие) | запись/смена без согласия человека |
 | G7 | финал | человек | `status: done` |
 
