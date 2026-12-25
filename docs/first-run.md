@@ -64,7 +64,7 @@ Windows: `setx SPECS_ROOT "$env:USERPROFILE\projects\specs"`, затем **пе�
 
 ## 3. Папка задачи
 
-`tasks/demo-1/index.md`:
+`tasks/demo-1/README.md`:
 
 ```markdown
 ---

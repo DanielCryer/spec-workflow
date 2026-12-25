@@ -221,7 +221,7 @@ def test_context_derives_repos_and_roots_from_index(tmp_path):
     (spec / "sub").mkdir(parents=True)
     (repo / "src").mkdir(parents=True)
     (repo / "src" / "pkg.py").write_text("class Core:\n    pass\n", encoding="utf-8")
-    (spec / "sub" / "index.md").write_text(
+    (spec / "sub" / "README.md").write_text(
         "---\nrepos: [r]\nref_roots: [proto]\n---\n",
         encoding="utf-8",
     )
@@ -238,7 +238,7 @@ def test_context_resolves_repo_paths_and_submodules(tmp_path):
     spec = tmp_path / "spec"
     (spec).mkdir()
     (tmp_path / "beta" / "Sources" / "UiFramework" / "src").mkdir(parents=True)
-    (spec / "index.md").write_text(
+    (spec / "README.md").write_text(
         "---\nrepos: [beta, beta/Sources/UiFramework, Alias=beta/Sources/UiFramework]\n---\n",
         encoding="utf-8",
     )
@@ -256,7 +256,7 @@ def test_context_resolves_repo_paths_and_submodules(tmp_path):
 def _spec_dir(tmp_path: Path) -> Path:
     spec = tmp_path / "spec"
     spec.mkdir(exist_ok=True)
-    (spec / "index.md").write_text(
+    (spec / "README.md").write_text(
         "---\nrepos: [beta, beta/Sources/UiFramework]\n---\n", encoding="utf-8"
     )
     return spec
@@ -280,7 +280,7 @@ def test_commit_refs_resolve_in_a_submodule(tmp_path):
 
     context = spec_check.load_context(_spec_dir(tmp_path), tmp_path)
     findings = spec_check.check_commit_refs(
-        [("index.md", f"UiFramework@{head}")], context.repos, context.primary
+        [("README.md", f"UiFramework@{head}")], context.repos, context.primary
     )
 
     assert findings == []
@@ -292,7 +292,7 @@ def test_end_to_end_fixture(tmp_path):
     spec.mkdir()
     src.mkdir(parents=True)
     (src / "pkg.py").write_text("class Core:\n    pass\n", encoding="utf-8")
-    (spec / "index.md").write_text("---\nrepos: [r]\n---\n", encoding="utf-8")
+    (spec / "README.md").write_text("---\nrepos: [r]\n---\n", encoding="utf-8")
     (spec / "plan.md").write_text(
         "- [x] `Core` is there, tests/test_core.py\n", encoding="utf-8"
     )
@@ -330,7 +330,7 @@ def _cpp_spec(tmp_path: Path, plan: str, code_roots: str = "") -> Path:
         "class QuoteEngine\n{\n    void ResetFieldsByFlag();\n};\n", encoding="utf-8"
     )
     front = "---\nrepos: [beta]\n" + (f"code_roots: [{code_roots}]\n" if code_roots else "")
-    (spec / "index.md").write_text(front + "---\n", encoding="utf-8")
+    (spec / "README.md").write_text(front + "---\n", encoding="utf-8")
     (spec / "plan.md").write_text(plan, encoding="utf-8")
     return spec
 
@@ -552,7 +552,7 @@ def _stage_spec(
 ):
     spec = tmp_path / "spec"
     spec.mkdir()
-    (spec / "index.md").write_text("---\ntask: T-1\nrepos: []\n---\n", encoding="utf-8")
+    (spec / "README.md").write_text("---\ntask: T-1\nrepos: []\n---\n", encoding="utf-8")
     folder = spec / "stages" / stage
     folder.mkdir(parents=True)
     if card:

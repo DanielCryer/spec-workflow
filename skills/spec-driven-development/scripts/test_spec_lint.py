@@ -37,7 +37,7 @@ def _repo(tmp_path, *, index=INDEX, tasks=TASKS, stage=True, extra=None):
     task = specs / "tasks" / "T-1-example"
     task.mkdir(parents=True)
     (specs / "TASKS.md").write_text(tasks, encoding="utf-8")
-    (task / "index.md").write_text(index, encoding="utf-8")
+    (task / "README.md").write_text(index, encoding="utf-8")
     if stage:
         folder = task / "stages" / "one"
         folder.mkdir(parents=True)
@@ -175,7 +175,7 @@ def _two_task_repo(tmp_path):
     other.mkdir()
     index = INDEX.replace("task: T-1", "task: T-2").replace("ids: [T-1]", "ids: [T-2]")
     index = index.replace("| 1 | Этап | draft | `stages/one/stage.md` |\n", "")
-    (other / "index.md").write_text(index, encoding="utf-8")
+    (other / "README.md").write_text(index, encoding="utf-8")
     tasks = (specs / "TASKS.md").read_text(encoding="utf-8")
     (specs / "TASKS.md").write_text(
         tasks + "| project | T-2-other | T-2 | T-2 | draft | 2026-01-01 |\n",
@@ -285,7 +285,7 @@ def test_base_mode_applies_style_checks_to_the_pushed_task(tmp_path):
 def test_next_reports_the_first_unchecked_item(tmp_path):
     task = tmp_path / "specs" / "tasks" / "T-1-example"
     task.mkdir(parents=True)
-    (task / "index.md").write_text(INDEX, encoding="utf-8")
+    (task / "README.md").write_text(INDEX, encoding="utf-8")
     card = task / "stages" / "one" / "stage.md"
     card.parent.mkdir(parents=True)
     card.write_text(

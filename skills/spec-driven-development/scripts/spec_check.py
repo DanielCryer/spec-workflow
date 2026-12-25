@@ -33,7 +33,7 @@ The gate never runs the tests: running them is the executor's job, and the
 result is recorded in the step card.
 
 The spec folder is the input. Repository paths come from the ``repos:`` field of
-``index.md`` and the convention ``<projects-root>/<name>``; an entry may be a
+``README.md`` and the convention ``<projects-root>/<name>``; an entry may be a
 path, so submodules work as ``<name>=<path>`` or ``sub/module`` (the name is the
 last segment); ``ref_roots:`` adds extra locations for ``file.ext:NN`` references
 outside the repositories. ``code_roots:`` narrows where names and markers are
@@ -1050,7 +1050,7 @@ class Context:
 
 
 def parse_frontmatter(text: str) -> dict[str, object]:
-    """Read the YAML-ish front matter of ``index.md``; lists and scalars only."""
+    """Read the YAML-ish front matter of ``README.md``; lists and scalars only."""
     if not text.startswith("---"):
         return {}
     end = text.find("\n---", 3)
@@ -1089,7 +1089,7 @@ def load_context(
     extra_roots: Sequence[Path] = (),
 ) -> Context:
     overrides = overrides or {}
-    index = spec / "index.md"
+    index = spec / "README.md"
     front = parse_frontmatter(read_text(index)) if index.is_file() else {}
 
     repo_names = _as_list(front.get("repos"))

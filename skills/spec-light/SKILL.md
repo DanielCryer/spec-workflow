@@ -1,6 +1,6 @@
 ---
 name: spec-light
-description: Лёгкий режим спек для обычной задачи — завести папку в репозитории спек (SPECS_ROOT), index.md, строку в TASKS.md, заметки с требованиями к результату и закрытие. Без этапов, журналов решений и гейта. Use when the user asks «заведи спеку», «запиши задачу в спеки», «где спека по …» for an ordinary task, or asks where the plan and open questions of a small task live. Not for tasks with stages or decision journals — those use spec-driven-development.
+description: Лёгкий режим спек для обычной задачи — завести папку в репозитории спек (SPECS_ROOT), README.md, строку в TASKS.md, заметки с требованиями к результату и закрытие. Без этапов, журналов решений и гейта. Use when the user asks «заведи спеку», «запиши задачу в спеки», «где спека по …» for an ordinary task, or asks where the plan and open questions of a small task live. Not for tasks with stages or decision journals — those use spec-driven-development.
 ---
 
 # Spec-light: короткая задача в репозитории спек
@@ -8,7 +8,7 @@ description: Лёгкий режим спек для обычной задачи
 Обычная задача: одна папка, одна карточка, закрытие в конце. Этапы, журналы решений и гейт живут в `spec-driven-development` — он подключается по решению человека.
 
 **`SPECS_ROOT`** — корень репозитория спек. Не задан — спроси путь один раз и держи на сессию.
-**Минимальный формат** — `../_shared/min-format.md`: папка, `index.md`, строка в `TASKS.md`. Ниже только то, что добавляет этот скилл.
+**Минимальный формат** — `../_shared/min-format.md`: папка, `README.md`, строка в `TASKS.md`. Ниже только то, что добавляет этот скилл.
 
 ## Когда включать
 
@@ -16,7 +16,7 @@ description: Лёгкий режим спек для обычной задачи
 
 ## Что заводится
 
-- папка `tasks/<ID>-<slug>/` с `index.md` — по общему формату;
+- папка `tasks/<ID>-<slug>/` с `README.md` — по общему формату;
 - строка в `TASKS.md` — той же правкой;
 - `notes.md` — проработка до работы, вопросы, что решили. Без номеров, правится свободно; блоки можно вычищать, сам файл не удаляется;
 - `todo.md` — действия вне задачи, если появились.
@@ -50,7 +50,7 @@ description: Лёгкий режим спек для обычной задачи
 
 ## Закрытие
 
-`status: done`, «Итог» в `index.md`, строка в `TASKS.md`. `notes.md` не удаляется: через месяц по нему видно, почему сделано так.
+`status: done`, «Итог» в `README.md`, строка в `TASKS.md`. `notes.md` не удаляется: через месяц по нему видно, почему сделано так.
 
 ## Полный режим
 

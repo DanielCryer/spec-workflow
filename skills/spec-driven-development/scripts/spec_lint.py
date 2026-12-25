@@ -7,12 +7,12 @@ to run on every push.
 
 Checks:
 
-- ``frontmatter`` the required keys of ``index.md``, the allowed ``kind`` and
+- ``frontmatter`` the required keys of ``README.md``, the allowed ``kind`` and
   ``status``, ISO dates, and ``ids`` that include ``task``;
 - ``layout``     the task folder name, a ``stage.md`` in every stage folder, the
-  stage slug, and that every stage link in ``index.md`` resolves;
+  stage slug, and that every stage link in ``README.md`` resolves;
 - ``tasks``      ``TASKS.md`` and the folders agree in both directions: one row
-  per folder, and the row's ids, status and date match ``index.md``;
+  per folder, and the row's ids, status and date match ``README.md``;
 - ``numbering``  the same journal checks as the gate: unique numbers, declared
   references, and two-sided transfers;
 - ``status``     the same status vocabularies as the gate;
@@ -88,7 +88,7 @@ def task_documents(task: Path) -> list[tuple[str, str]]:
 
 def check_frontmatter(task: Path, front: dict[str, object]) -> list[Finding]:
     findings: list[Finding] = []
-    where = "index.md"
+    where = "README.md"
     for key in REQUIRED:
         if key not in front:
             findings.append(Finding("error", "frontmatter", where, f"`{key}` is missing"))
@@ -169,13 +169,13 @@ def check_layout(
 
     stages = task / "stages"
     linked: set[str] = set()
-    index = task / "index.md"
+    index = task / "README.md"
     if index.is_file():
         for target in STAGE_LINK.findall(index.read_text(encoding="utf-8")):
             linked.add(target)
             if not (task / target).is_file():
                 findings.append(
-                    Finding("error", "layout", "index.md", f"stage link `{target}` does not resolve")
+                    Finding("error", "layout", "README.md", f"stage link `{target}` does not resolve")
                 )
     if stages.is_dir():
         for folder in sorted(path for path in stages.iterdir() if path.is_dir()):
@@ -194,7 +194,7 @@ def check_layout(
                     Finding(
                         "warn",
                         "layout",
-                        "index.md",
+                        "README.md",
                         f"stage `{relative}` is not linked from the stages table",
                     )
                 )
@@ -355,9 +355,9 @@ def changed_rows(specs: Path, base: str) -> tuple[set[str], set[str]]:
 
 def check_task(task: Path, *, style: bool = True) -> list[Finding]:
     findings: list[Finding] = []
-    index = task / "index.md"
+    index = task / "README.md"
     if not index.is_file():
-        return [Finding("error", "frontmatter", task.name, "index.md is missing")]
+        return [Finding("error", "frontmatter", task.name, "README.md is missing")]
     text = index.read_text(encoding="utf-8")
     front = spec_check.parse_frontmatter(text)
     findings += check_frontmatter(task, front)
@@ -392,7 +392,7 @@ def check_task(task: Path, *, style: bool = True) -> list[Finding]:
         )
 
     if front.get("status") == "done" and not has_filled_summary(text):
-        findings.append(Finding("error", "closure", "index.md", "`status: done` without a filled «Итог»"))
+        findings.append(Finding("error", "closure", "README.md", "`status: done` without a filled «Итог»"))
     return findings
 
 
@@ -417,7 +417,7 @@ def lint(specs: Path, base: str | None = None) -> list[Finding]:
     findings: list[Finding] = []
     fronts: dict[str, dict[str, object]] = {}
     for folder in folders:
-        index = folder / "index.md"
+        index = folder / "README.md"
         if index.is_file():
             fronts[folder.name] = spec_check.parse_frontmatter(index.read_text(encoding="utf-8"))
         for finding in check_task(folder, style=base is not None):
@@ -436,7 +436,7 @@ def next_report(task: Path) -> list[str]:
     Reads only the task folder, no code repositories, so it is cheap enough to
     start a new session with.
     """
-    index = task / "index.md"
+    index = task / "README.md"
     text = index.read_text(encoding="utf-8") if index.is_file() else ""
     front = spec_check.parse_frontmatter(text)
     lines = [f"Задача: {task.name} [{front.get('status', '?')}]"]
@@ -529,7 +529,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.next is not None:
-        if not (args.next / "index.md").is_file():
+        if not (args.next / "README.md").is_file():
             print(f"task folder not found: {args.next}", file=sys.stderr)
             return 2
         for line in next_report(args.next):
